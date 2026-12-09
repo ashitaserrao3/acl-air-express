@@ -407,4 +407,4 @@ def frame_from_header(df_raw, header_row):
 
 
 def strip_ext(name):
-    return re.sub(r"\.(xlsx|xlsm|xls|pdf|csv)$", "", str(name), flags=re.I)
+    return re.sub(r"\.(xlsx|xlsm|xls|ods|pdf|csv)$", "", str(name), flags=re.I)

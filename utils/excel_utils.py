@@ -35,7 +35,9 @@ def sheet_to_raw(ws):
 
 
 def read_raw_any(data, name):
-    """For .xls (old format) openpyxl can't open; fall back to pandas."""
+    """.xls (old format) and .ods (OpenDocument, needs odfpy) can't be opened by openpyxl; read them with pandas."""
+    if str(name).lower().endswith(".ods"):
+        return pd.read_excel(BytesIO(data), header=None, engine="odf"), None, None
     if str(name).lower().endswith(".xls"):
         return pd.read_excel(BytesIO(data), header=None), None, None
     return read_sheet_unmerged(data)

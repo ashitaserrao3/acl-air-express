@@ -56,14 +56,26 @@ def extract_origin(invoice):
     return first if "-" in str(invoice) and first.isalpha() else None
 
 
+def origin_from_name_parts(invoice):
+    """PCFL East: first part of the file name that is a 3-letter code – 'PCFL-GAU-1036-…' -> 'GAU', 'CCU-PCFL-0801' -> 'CCU'."""
+    for part in str(invoice).split("-"):
+        part = part.strip()
+        if re.fullmatch(r"[A-Za-z]{3}", part):
+            return part.upper()
+    return None
+
+
 def compute_mode(df):
     awbdo = df["AWBDO"].fillna(0)
     others = df[["FSC", "OCDC", "TSP"]].fillna(0).sum(axis=1)
     return ((awbdo - 50).abs() < 0.01) & (others == 0)
 
 
-def parse_pcf(data, name, log, total_header, read_invoice_header=False, total_fallback=None):
+def parse_pcf(data, name, log, total_header, read_invoice_header=False, total_fallback=None,
+              origin_any_part=False):
     """
+    origin_any_part (PCFL East): origin = first 3-letter part of the file name, so 'PCFL-GAU-…' gives GAU
+    (the old rule took the first part, 'PCFL'). Off = first part only (PCF South).
     total_fallback (PCF South): bills with no discount have no Dis% / Disc. / Net columns, only
     Gross – then Net = Gross, so the total is taken from that column instead.
     read_invoice_header (PCF South): invoice no. and origin come from the bill's
@@ -123,7 +135,8 @@ def parse_pcf(data, name, log, total_header, read_invoice_header=False, total_fa
         out["ORIGIN"] = invoice[:3]
     else:
         out["INVOICE_NO"] = strip_ext(name)
-        out["ORIGIN"] = extract_origin(out["INVOICE_NO"].iloc[0]) if len(out) else None
+        pick = origin_from_name_parts if origin_any_part else extract_origin
+        out["ORIGIN"] = pick(out["INVOICE_NO"].iloc[0]) if len(out) else None
         if read_invoice_header and len(out) and out["ORIGIN"].isna().all():
             log("warning", f"{name}: origin not found – no 'INVOICE NO. : MAA/…' line in the bill and the file "
                            "name does not start with a city code (e.g. MAA-…). Rows are left out until it is known.")
