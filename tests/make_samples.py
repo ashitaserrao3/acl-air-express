@@ -76,6 +76,7 @@ def build():
         ]
     xlsx("MAA-PCF-0801.xlsx", [("Sheet1", pcf("NET"), [])])
     xlsx("CCU-PCFL-0801.xlsx", [("Sheet1", pcf("GROSS"), [])])
+    pcfl_ods()
 
     # ---------------- BHAGWATI ----------------
     xlsx("BHAGWATI_Aug.xlsx", [("Sheet1", [
@@ -143,6 +144,21 @@ def palm():
         c.drawString(30, y, line)
         y -= 18
     c.save()
+
+
+def pcfl_ods():
+    """PCFL East as OpenDocument (.ods, needs odfpy), named PCFL-GAU-… -> origin GAU; rate 'M' = minimum charge."""
+    import pandas as pd
+    rows = [
+        ["PCF LOGISTICS PVT LTD"], ["TAX INVOICE"],
+        ["SL", "AWB", "Date", "Dest.", "Flight", "Pkts", "Wgt.", "Rate", "Basic", "AWBDO", "Gross", "IGST"],
+        ["PCF  LOGISTICS"],
+        [1, 63642, datetime(2026, 8, 17), "BOM", "6E6342", 2, 20, 44, 880, 50, 930, 167.4],
+        [2, 63648, datetime(2026, 8, 18), "BOM", "6E6342", 2, 7, "M", 350, 50, 400, 72],
+        ["Grand Total", None, None, None, None, 4, 27, None, 1230, 100, 1330, 239.4],
+    ]
+    with pd.ExcelWriter(OUT / "PCFL-GAU-0001.ods", engine="odf") as w:
+        pd.DataFrame(rows).to_excel(w, header=False, index=False, sheet_name="Sheet1")
 
 
 def pobc_location_wise():

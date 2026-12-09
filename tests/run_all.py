@@ -9,7 +9,7 @@ from agents import AGENT_MODULES  # noqa: E402
 from utils.page import process_agent_files  # noqa: E402
 
 SAMPLES = Path(__file__).parent / "samples"
-PREFIX = {"index": "INDEX", "pobc": "POBC", "pcf_south": "MAA-PCF", "pcfl_east": "CCU-PCFL",
+PREFIX = {"index": "INDEX", "pobc": "POBC", "pcf_south": "MAA-PCF", "pcfl_east": ("CCU-PCFL", "PCFL-"),
           "surya": "SURYA", "bhagwati": "BHAGWATI", "fdc": "FDC", "eds": "BOM-EDS", "palm": "PALM"}
 
 
@@ -22,7 +22,8 @@ class Upload:
 
 
 def run(mod):
-    files = [Upload(p) for p in sorted(SAMPLES.glob(PREFIX[mod.KEY] + "*"))]
+    prefixes = PREFIX[mod.KEY] if isinstance(PREFIX[mod.KEY], tuple) else (PREFIX[mod.KEY],)
+    files = [Upload(p) for pre in prefixes for p in sorted(SAMPLES.glob(pre + "*"))]
     logs = []
     df = process_agent_files(mod, files, lambda l, m: logs.append((l, m)))
     return df, logs

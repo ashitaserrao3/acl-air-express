@@ -4,6 +4,7 @@ reportlab
 pandas
 openpyxl
 xlrd
+odfpy
 pdfplumber
 # pinned: the activity log hooks into this version's login handling
 streamlit-authenticator==0.4.2
