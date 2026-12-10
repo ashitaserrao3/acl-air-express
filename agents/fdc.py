@@ -1,4 +1,4 @@
-"""FDC bills (Excel, road). Uses the latest-dated sheet in each workbook."""
+"""FDC bills (Excel or OpenDocument .ods, road). Uses the latest-dated sheet in each workbook."""
 
 import re
 from datetime import datetime
@@ -13,8 +13,8 @@ from utils.excel_utils import sheet_to_raw, unmerge
 AGENT = "FDC"
 KEY = "fdc"
 LABEL = "FDC"
-DESCRIPTION = "FDC road bills (.xlsx) · latest-dated sheet used · total = rate × weight + ODA"
-FILE_TYPES = ["xlsx"]
+DESCRIPTION = "FDC road bills (.xlsx, .ods) · latest-dated sheet used · total = rate × weight + ODA"
+FILE_TYPES = ["xlsx", "ods"]
 OUTPUT_FILE = "FDC_Combined.xlsx"
 EXTRA_COLS = ["ODA_CHARGES"]
 
@@ -22,7 +22,12 @@ ORIGIN = "HYD"
 
 
 def sheet_date(ws):
-    for row in ws.iter_rows(min_row=1, max_row=10, values_only=True):
+    return rows_date(ws.iter_rows(min_row=1, max_row=10, values_only=True))
+
+
+def rows_date(rows):
+    """First date (a date cell, or dd.mm.yyyy in text) in the top rows of a sheet; 1900-01-01 if none."""
+    for row in rows:
         for cell in row:
             if isinstance(cell, datetime):
                 return cell
@@ -51,17 +56,26 @@ def is_header(cells):
     return has_con and has_other
 
 
-def parse(data, name, log):
+def latest_sheet(data, name):
+    """(raw rows of the latest-dated sheet, its name). .ods is read with pandas (odfpy), .xlsx with openpyxl."""
+    if str(name).lower().endswith(".ods"):
+        sheets = pd.read_excel(BytesIO(data), header=None, sheet_name=None, engine="odf")
+        title = max(sheets, key=lambda t: rows_date(sheets[t].head(10).itertuples(index=False)))
+        raw = sheets[title].astype(object).where(sheets[title].notna(), None)
+        return raw, title
     wb = openpyxl.load_workbook(BytesIO(data), data_only=True)
     ws = max(wb.worksheets, key=sheet_date)
-    log("info", f"{name}: using sheet '{ws.title}'")
-
     unmerge(ws, fill_merged=True)
-    raw = sheet_to_raw(ws)
+    return sheet_to_raw(ws), ws.title
+
+
+def parse(data, name, log):
+    raw, title = latest_sheet(data, name)
+    log("info", f"{name}: using sheet '{title}'")
 
     header_row = find_header_row(raw, is_header)
     if header_row is None:
-        raise ValueError(f"header row not found in sheet '{ws.title}'")
+        raise ValueError(f"header row not found in sheet '{title}'")
 
     df = frame_from_header(raw, header_row)
     df.columns = [c.upper() for c in df.columns]

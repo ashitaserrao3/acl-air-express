@@ -77,6 +77,7 @@ def build():
     xlsx("MAA-PCF-0801.xlsx", [("Sheet1", pcf("NET"), [])])
     xlsx("CCU-PCFL-0801.xlsx", [("Sheet1", pcf("GROSS"), [])])
     pcfl_ods()
+    fdc_ods()
 
     # ---------------- BHAGWATI ----------------
     xlsx("BHAGWATI_Aug.xlsx", [("Sheet1", [
@@ -144,6 +145,22 @@ def palm():
         c.drawString(30, y, line)
         y -= 18
     c.save()
+
+
+def fdc_ods():
+    """FDC as OpenDocument (.ods): running workbook, one sheet per month; the latest-dated (sep-2026) is used."""
+    import pandas as pd
+    head = [["FLIGHT DESPATCH COURIER & CARGO"], ["ALL CARGO LOGISTICS LIMITED"]]
+    cols = ["DATE", "CON.NO.", "DESTINATIN", "QTY", "WEIGHT", "ODA CHARGES", "RATE", "AMOUNT"]
+    aug = head + [["ANNEXURE  TO INNVOICE NO : 701/2026-27,   DT : 02.09.2026"], cols,
+                  ["03.08.2026", 401600001, "vtz", 2, 30, None, 15, 450], ["THANKING YOU,", None, None, None, None, None, "TOTAL", 450]]
+    sep = head + [["ANNEXURE  TO INNVOICE NO : 745/2026-27,   DT : 03.10.2026"], cols,
+                  ["02.09.2026", 401600101, "vtz", 4, 60, None, 15, 900],
+                  ["18.09.2026", 401600102, "vijayawada", 3, 45, 400, 8, 760],
+                  ["THANKING YOU,", None, None, None, None, None, "TOTAL", 1660]]
+    with pd.ExcelWriter(OUT / "FDC_running.ods", engine="odf") as w:
+        pd.DataFrame(aug).to_excel(w, header=False, index=False, sheet_name="aug-2026")
+        pd.DataFrame(sep).to_excel(w, header=False, index=False, sheet_name="sep-2026")
 
 
 def pcfl_ods():
