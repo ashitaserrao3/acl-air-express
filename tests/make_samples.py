@@ -148,7 +148,7 @@ def palm():
 
 
 def fdc_ods():
-    """FDC as OpenDocument (.ods): running workbook, one sheet per month; the latest-dated (sep-2026) is used."""
+    """FDC as OpenDocument (.ods): running workbook, one sheet per month; sheet chosen from the file name, else latest."""
     import pandas as pd
     head = [["FLIGHT DESPATCH COURIER & CARGO"], ["ALL CARGO LOGISTICS LIMITED"]]
     cols = ["DATE", "CON.NO.", "DESTINATIN", "QTY", "WEIGHT", "ODA CHARGES", "RATE", "AMOUNT"]
@@ -158,9 +158,11 @@ def fdc_ods():
                   ["02.09.2026", 401600101, "vtz", 4, 60, None, 15, 900],
                   ["18.09.2026", 401600102, "vijayawada", 3, 45, 400, 8, 760],
                   ["THANKING YOU,", None, None, None, None, None, "TOTAL", 1660]]
-    with pd.ExcelWriter(OUT / "FDC_running.ods", engine="odf") as w:
-        pd.DataFrame(aug).to_excel(w, header=False, index=False, sheet_name="aug-2026")
-        pd.DataFrame(sep).to_excel(w, header=False, index=False, sheet_name="sep-2026")
+    # same workbook twice: no month in the name -> latest sheet (sep-2026); 'FDC_August_2026' -> aug-2026
+    for fname in ("FDC_running.ods", "FDC_August_2026.ods"):
+        with pd.ExcelWriter(OUT / fname, engine="odf") as w:
+            pd.DataFrame(aug).to_excel(w, header=False, index=False, sheet_name="aug-2026")
+            pd.DataFrame(sep).to_excel(w, header=False, index=False, sheet_name="sep-2026")
 
 
 def pcfl_ods():
