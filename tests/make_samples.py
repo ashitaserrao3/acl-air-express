@@ -78,6 +78,7 @@ def build():
     xlsx("CCU-PCFL-0801.xlsx", [("Sheet1", pcf("GROSS"), [])])
     pcfl_ods()
     fdc_ods()
+    bhagwati_pdf()
 
     # ---------------- BHAGWATI ----------------
     xlsx("BHAGWATI_Aug.xlsx", [("Sheet1", [
@@ -145,6 +146,40 @@ def palm():
         c.drawString(30, y, line)
         y -= 18
     c.save()
+
+
+def bhagwati_pdf():
+    """BHAGWATI PDF bills, Console and Direct layouts, columns placed like the real bills (read by position)."""
+    def page(path, header, rows, extra=()):
+        c = canvas.Canvas(str(OUT / path), pagesize=A4)
+        c.setFont("Helvetica", 7)
+        c.drawString(30, 800, "T A X I N V O I C E   Invoice No :- " + extra[0])
+        for x, text in header:
+            c.drawString(x, 760, text)
+        y = 745
+        for row in rows:
+            for (x, _), text in zip(header, row):
+                if text != "":
+                    c.drawString(x, y, str(text))
+            y -= 12
+            if len(row) > len(header):                 # flight name continued on the next line
+                c.drawString(header[6][0], y, row[-1])
+                y -= 12
+        c.save()
+
+    console = [(32, "Sr."), (55, "Remarks"), (107, "Date"), (142, "AWB No"), (185, "Origin"), (220, "Dest"),
+               (256, "Flight"), (293, "PCS"), (323, "Wt"), (348, "Rate"), (375, "Freight"), (412, "DOC"),
+               (443, "FSC"), (473, "TSP"), (539, "Amount")]
+    page("BHAGWATI_Console_Nov.pdf", console, [
+        [1, "", "16/08/26", 12136169, "PNQ", "COK", "Air India", 3, 32, "58.00", 1856, 50, 160, 48, 2114],
+        [2, "", "17/08/26", 12136199, "PNQ", "CCU", "INDIGO", 19, 275, "61.00", 16775, 50, 1100, "", 17925, "PRIME"],
+    ], ("BAIPL/26-27/0901",))
+    direct = [(8, "Sr."), (25, "Remarks"), (75, "Date"), (112, "AWB No"), (153, "Org"), (177, "Dest"),
+              (205, "Flight"), (236, "PCS"), (262, "Wt"), (281, "Ch Wt"), (314, "Rate"), (342, "Freight"),
+              (381, "Disc"), (408, "DOC"), (438, "APT"), (491, "Gross"), (526, "GST"), (557, "Amount")]
+    page("BHAGWATI_Direct_Nov.pdf", direct, [
+        [1, "", "24/08/26", 48898113, "PNQ", "LKO", "Indigo", 1, 122, 122, "36.00", 4392, "", 500, 2247, 7139, 1285, 8424],
+    ], ("BAIPL/26-27/0902",))
 
 
 def fdc_ods():
